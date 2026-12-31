@@ -1,13 +1,27 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppContext } from '../context/AppContext';
 import { ADAVUS } from '../data/natyamData';
+import { fetchDailyInspiration } from '../services/natyamApi';
 import { COLORS, RADIUS, SPACING } from '../theme/theme';
 
 export default function HomeScreen({ navigation }) {
   const { student, setSelectedPracticeAdavu, courses } = useAppContext();
+  const [inspiration, setInspiration] = useState(null);
+  const [loadingQuote, setLoadingQuote] = useState(true);
+
+  const loadInspiration = async () => {
+    setLoadingQuote(true);
+    const result = await fetchDailyInspiration();
+    setInspiration(result);
+    setLoadingQuote(false);
+  };
+
+  useEffect(() => {
+    loadInspiration();
+  }, []);
 
   const firstName = student.fullName.split(' ')[0] || 'Dancer';
   const initials = student.fullName
@@ -145,6 +159,26 @@ export default function HomeScreen({ navigation }) {
               />
             ))}
           </View>
+        </View>
+
+        {/* Daily Inspiration (REST API + async/await + useEffect) */}
+        <View style={styles.quoteCard}>
+          <View style={styles.quoteHeader}>
+            <Text style={styles.quoteKicker}>
+              DAILY INSPIRATION {inspiration?.source ? `• ${inspiration.source}` : ''}
+            </Text>
+            <Pressable onPress={loadInspiration} hitSlop={8}>
+              <Ionicons name="refresh" size={16} color={COLORS.primary} />
+            </Pressable>
+          </View>
+          {loadingQuote ? (
+            <ActivityIndicator size="small" color={COLORS.primary} style={styles.quoteLoader} />
+          ) : (
+            <>
+              <Text style={styles.quoteText}>"{inspiration?.quote}"</Text>
+              <Text style={styles.quoteAuthor}>— {inspiration?.author}</Text>
+            </>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -347,5 +381,40 @@ const styles = StyleSheet.create({
   streakDotActive: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
+  },
+  quoteCard: {
+    marginTop: SPACING.md,
+    backgroundColor: COLORS.surfaceLight,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  quoteHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.xs,
+  },
+  quoteKicker: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: COLORS.accent,
+  },
+  quoteLoader: {
+    marginVertical: SPACING.sm,
+  },
+  quoteText: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontStyle: 'italic',
+    color: COLORS.textPrimary,
+  },
+  quoteAuthor: {
+    marginTop: 4,
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
 });

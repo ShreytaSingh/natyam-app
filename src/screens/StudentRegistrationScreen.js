@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/NatyamHeader';
 import { useAppContext } from '../context/AppContext';
+import { registerStudentApi } from '../services/natyamApi';
 import { COLORS, RADIUS, SPACING } from '../theme/theme';
 import { showNotice } from '../utils/alerts';
 
@@ -26,7 +27,7 @@ export default function StudentRegistrationScreen({ navigation }) {
   const [pledgeChecked, setPledgeChecked] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!fullName.trim() || !email.trim() || !email.includes('@')) {
       showNotice('Incomplete Details', 'Please enter a valid student name and email address.');
       return;
@@ -39,22 +40,28 @@ export default function StudentRegistrationScreen({ navigation }) {
       return;
     }
 
+    const payload = {
+      fullName: fullName.trim(),
+      email: email.trim(),
+      studentId: studentId.trim() || 'NTY-2026-101',
+      phone: phone.trim() || '+91 98401 23456',
+      batch: batch.trim() || 'Morning Nritya Batch',
+      level,
+      pledgeAccepted: pledgeChecked,
+    };
+
     setIsSubmitting(true);
-    setTimeout(() => {
-      updateStudentProfile({
-        fullName: fullName.trim(),
-        email: email.trim(),
-        studentId: studentId.trim() || 'NTY-2026-101',
-        phone: phone.trim() || '+91 98401 23456',
-        batch: batch.trim() || 'Morning Nritya Batch',
-        level,
-        pledgeAccepted: pledgeChecked,
-      });
-      setIsSubmitting(false);
-      showNotice('Registration Complete', `Welcome to Natyam, ${fullName.trim()}!`, () => {
-        navigation.replace('MainTabs');
-      });
-    }, 650);
+    const apiResult = await registerStudentApi(payload);
+    updateStudentProfile(payload);
+    setIsSubmitting(false);
+
+    const syncNote = apiResult.synced
+      ? `Synced to server (Ref #${apiResult.remoteId}).`
+      : 'Saved locally (offline mode).';
+
+    showNotice('Registration Complete', `Welcome to Natyam, ${payload.fullName}!\n${syncNote}`, () => {
+      navigation.replace('MainTabs');
+    });
   };
 
   return (
